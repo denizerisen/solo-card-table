@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Solo card table</title>
-<meta name="claude:search" content="A phone-sized solo card table with four playable games: Scoundrel, Klondike, FreeCell and Spider. Tap or drag cards; only legal moves are allowed, and refused moves explain why. Each game runs from its own rules file, which you can read in the page. Petrol blue table, white cards. Also known as solitaire or patience.">
+<meta name="claude:search" content="A phone-sized solo card table with four playable games: Scoundrel, Klondike, FreeCell and Spider. Tap or drag cards; only legal moves are allowed, and refused moves explain why. It works offline and keeps your games. Petrol blue table, white cards. Also known as solitaire or patience.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f5f73" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a3540" media="(prefers-color-scheme: dark)">
@@ -18,13 +18,13 @@
 <style>
 :root{color-scheme:light;--text:#fff;--ink:#14252b;--red:#d3202f;--accent:#ffd94a;
 --table:#0f5f73;--deep:#0b4959;--line:#4f93a3;--soft:#d3e8ec;--card:#fff;--back:#ff9d8a;
---sheet:#fff;--sheet-ink:#14252b;--rule:#d5e0e3;--code:#edf4f5;--go:#0f5f73;--go-ink:#fff}
+--sheet:#fff;--sheet-ink:#14252b;--rule:#d5e0e3;--go:#0f5f73;--go-ink:#fff}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
 --table:#0a3540;--deep:#06252d;--line:#2c6472;--card:#f0f3f3;--back:#d97562;
---sheet:#12282f;--sheet-ink:#eef5f6;--rule:#2b4a53;--code:#0a1a1f;--go:#ffd94a;--go-ink:#14252b}}
+--sheet:#12282f;--sheet-ink:#eef5f6;--rule:#2b4a53;--go:#ffd94a;--go-ink:#14252b}}
 :root[data-theme=dark]{color-scheme:dark;
 --table:#0a3540;--deep:#06252d;--line:#2c6472;--card:#f0f3f3;--back:#d97562;
---sheet:#12282f;--sheet-ink:#eef5f6;--rule:#2b4a53;--code:#0a1a1f;--go:#ffd94a;--go-ink:#14252b}
+--sheet:#12282f;--sheet-ink:#eef5f6;--rule:#2b4a53;--go:#ffd94a;--go-ink:#14252b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:var(--table);color:var(--text);font:16px/1.45 Rubik,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
@@ -76,8 +76,6 @@ dialog ul{margin:0 0 14px;padding-left:20px}dialog li{margin-bottom:6px}
 .game{display:block;width:100%;text-align:left;padding:14px 0;border-top:1px solid var(--rule)}
 .game b{display:block;font-size:18px}
 .done{display:block;width:100%;min-height:50px;border-radius:12px;background:var(--go);color:var(--go-ink);font-weight:700;margin-top:14px}
-summary{min-height:44px;display:flex;align-items:center;font-weight:500;cursor:pointer}
-pre{overflow:auto;max-height:300px;margin:0;padding:12px;border-radius:10px;background:var(--code);font-size:13px;line-height:1.45}
 .score{font-size:52px;font-weight:700;line-height:1;margin:0 0 8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -323,8 +321,7 @@ pre{overflow:auto;max-height:300px;margin:0;padding:12px;border-radius:10px;back
   }
   function showRules() {
     const d = game.def;
-    show(`<h2>${esc(d.name)}</h2><ul>${d.howto.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>${d.credit ? `<p>${esc(d.credit)}</p>` : ''}
-      <details><summary>See the game file that runs this</summary><pre>${esc(JSON.stringify(d, null, 1))}</pre></details>${close}`);
+    show(`<h2>${esc(d.name)}</h2><ul>${d.howto.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>${d.credit ? `<p>${esc(d.credit)}</p>` : ''}${close}`);
   }
   function showEnd() {
     if (state.status === 'playing') return;
