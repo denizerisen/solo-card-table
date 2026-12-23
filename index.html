@@ -17,13 +17,13 @@
 <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light;--text:#fff;--ink:#14252b;--red:#d3202f;--accent:#ffd94a;
---table:#0f5f73;--deep:#0b4959;--line:#4f93a3;--soft:#d3e8ec;--card:#fff;--back:#ff9d8a;
+--table:#0f5f73;--deep:#0b4959;--line:#4f93a3;--soft:#d3e8ec;--card:#fff;--edge:#5f7e87;--back:#ff9d8a;
 --sheet:#fff;--sheet-ink:#14252b;--rule:#d5e0e3;--go:#0f5f73;--go-ink:#fff}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
---table:#0a3540;--deep:#06252d;--line:#2c6472;--card:#f0f3f3;--back:#d97562;
+--table:#0a3540;--deep:#06252d;--line:#2c6472;--card:#f0f3f3;--edge:#4d6a73;--back:#d97562;
 --sheet:#12282f;--sheet-ink:#eef5f6;--rule:#2b4a53;--go:#ffd94a;--go-ink:#14252b}}
 :root[data-theme=dark]{color-scheme:dark;
---table:#0a3540;--deep:#06252d;--line:#2c6472;--card:#f0f3f3;--back:#d97562;
+--table:#0a3540;--deep:#06252d;--line:#2c6472;--card:#f0f3f3;--edge:#4d6a73;--back:#d97562;
 --sheet:#12282f;--sheet-ink:#eef5f6;--rule:#2b4a53;--go:#ffd94a;--go-ink:#14252b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;overscroll-behavior:none}
@@ -47,11 +47,13 @@ header>button:disabled{opacity:.45;cursor:default}
 .slot.go{border-color:var(--accent)}
 .slot svg{width:45%}
 .count{position:absolute;font-size:13px;font-weight:500;color:var(--soft);width:var(--w);display:flex;justify-content:center;white-space:nowrap}
-.card{background:var(--card);color:var(--ink);box-shadow:0 1px 0 1px #0b2f3a55;transition:transform .2s ease-out;text-align:left}
+.card{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--edge);transition:transform .2s ease-out;text-align:left}
 .card.red{color:var(--red)}
 .card.down{background:var(--back);border:calc(var(--w)*.06) solid var(--card)}
 .card.down>*{display:none}
 .card.drag{transition:none}
+.card.below{box-shadow:0 0 0 1px var(--edge),0 -5px 6px -2px #0b2f3a59}
+.card.beside{box-shadow:0 0 0 1px var(--edge),-5px 0 6px -2px #0b2f3a59}
 .card.on{box-shadow:0 0 0 3px var(--accent)}
 .card.no{animation:no .3s}
 @keyframes no{25%{margin-left:-5px}75%{margin-left:5px}}
@@ -267,6 +269,9 @@ dialog ul{margin:0 0 14px;padding-left:20px}dialog li{margin-bottom:6px}
         el.dataset.pile = p;
         el.classList.toggle('down', !c.up);
         el.classList.toggle('on', selected === c.id);
+        // A card lying over another in a column or row casts a shadow on it.
+        el.classList.toggle('below', n > 0 && game.pileDef[p].fan === 'down');
+        el.classList.toggle('beside', n > 0 && game.pileDef[p].fan === 'right');
         el.classList.remove('drag');
         el.style.transform = `translate(${at[n][0]}px,${at[n][1]}px)`;
         el.style.zIndex = n + 1;
