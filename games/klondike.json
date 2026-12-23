@@ -1,0 +1,42 @@
+{
+  "id": "klondike",
+  "name": "Klondike",
+  "summary": "The classic solitaire. Build four suits from ace to king.",
+  "howto": [
+    "Move all cards to the four foundations, each suit from ace to king.",
+    "On the table, build downwards in alternating colours. You can move a whole run together.",
+    "Only a king can go in an empty column.",
+    "Tap the stock to turn one card. When it runs out, tap again to start over."
+  ],
+  "deck": { "copies": 1 },
+  "sequences": { "alternating": "next.color != card.color and next.number == card.number - 1" },
+  "piles": [
+    { "id": "stock", "showCount": true },
+    { "id": "waste" },
+    { "id": "foundation", "count": 4, "label": "A" },
+    { "id": "tableau", "count": 7, "fan": "down" }
+  ],
+  "table": [["stock", "waste", null, "foundation"], ["tableau"]],
+  "start": "stock",
+  "setup": [{ "deal": "stock", "to": "tableau", "each": [1, 2, 3, 4, 5, 6, 7], "face": "last" }],
+  "auto": [{ "each": "tableau", "when": "not pile.empty and not pile.top.up", "then": [{ "flip": "pile" }] }],
+  "moves": [
+    {
+      "id": "to-foundation", "from": ["waste", "tableau"], "to": "foundation",
+      "needs": [["to.empty ? card.rank == 'A' : card.suit == to.top.suit and card.number == to.top.number + 1", "Foundations go up in one suit, starting with the ace"]]
+    },
+    {
+      "id": "build", "from": ["waste", "tableau"], "to": "tableau", "take": "alternating",
+      "when": "not (to.empty and cards == from.count)",
+      "needs": [["to.empty ? card.rank == 'K' : card.color != to.top.color and card.number == to.top.number - 1", "Columns go down in alternating colours, and only a king starts an empty one"]]
+    },
+    {
+      "id": "take-back", "from": "foundation", "to": "tableau", "dragOnly": true,
+      "needs": [["not to.empty and card.color != to.top.color and card.number == to.top.number - 1", "Columns go down in alternating colours"]]
+    },
+    { "id": "draw", "tap": "stock", "when": "not stock.empty", "then": [{ "move": "stock", "to": "waste", "count": "1", "face": "up" }] },
+    { "id": "restart-stock", "tap": "stock", "when": "stock.empty and not waste.empty", "then": [{ "move": "waste", "to": "stock", "reverse": true, "face": "down" }] }
+  ],
+  "win": { "when": "count(foundation) == 52", "text": "All four suits are home" },
+  "progress": "count(foundation) * 5 - count(stock) - count(waste)"
+}

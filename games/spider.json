@@ -1,0 +1,40 @@
+{
+  "id": "spider",
+  "name": "Spider",
+  "summary": "Two decks, ten columns. This is the one-suit version, the easiest to start with.",
+  "howto": [
+    "Build runs from king down to ace. A finished run leaves the table by itself.",
+    "Any card can go on a card one higher. A run in one suit moves together.",
+    "Any card can go in an empty column.",
+    "Tap the stock to deal one card to every column. All columns must have a card first.",
+    "Remove all eight runs to win."
+  ],
+  "deck": { "copies": 8, "suits": ["spades"] },
+  "sequences": { "suited": "next.suit == card.suit and next.number == card.number - 1" },
+  "piles": [
+    { "id": "stock", "showCount": true },
+    { "id": "done", "label": "Done", "showCount": true },
+    { "id": "tableau", "count": 10, "fan": "down" }
+  ],
+  "table": [["stock", null, null, null, null, null, null, null, null, "done"], ["tableau"]],
+  "start": "stock",
+  "setup": [{ "deal": "stock", "to": "tableau", "each": [6, 6, 6, 6, 5, 5, 5, 5, 5, 5], "face": "last" }],
+  "auto": [
+    { "each": "tableau", "when": "run(pile, suited) == 13", "then": [{ "move": "pile", "to": "done", "count": "13" }] },
+    { "each": "tableau", "when": "not pile.empty and not pile.top.up", "then": [{ "flip": "pile" }] }
+  ],
+  "moves": [
+    {
+      "id": "build", "from": "tableau", "to": "tableau", "take": "suited",
+      "when": "not (to.empty and cards == from.count)",
+      "needs": [["to.empty or card.number == to.top.number - 1", "It must go on a card one higher"]]
+    },
+    {
+      "id": "deal", "tap": "stock", "when": "not stock.empty",
+      "needs": [["empties(tableau) == 0", "Fill the empty columns first"]],
+      "then": [{ "deal": "stock", "to": "tableau", "each": 1, "face": "up" }]
+    }
+  ],
+  "win": { "when": "count(done) == 104", "text": "All eight runs are finished" },
+  "progress": "count(done) * 5"
+}

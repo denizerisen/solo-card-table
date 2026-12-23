@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Solo card table</title>
+<meta name="claude:search" content="A phone-sized solo card table with four playable games: Scoundrel, Klondike, FreeCell and Spider. Tap or drag cards; only legal moves are allowed, and refused moves explain why. Each game runs from its own rules file, which you can read in the page. Petrol blue table, white cards. Also known as solitaire or patience.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5f73" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a3540" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Solo Cards">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--text:#fff;--ink:#14252b;--red:#d3202f;--accent:#ffd94a;
+--table:#0f5f73;--deep:#0b4959;--line:#4f93a3;--soft:#d3e8ec;--card:#fff;--back:#ff9d8a;
+--sheet:#fff;--sheet-ink:#14252b;--rule:#d5e0e3;--code:#edf4f5;--go:#0f5f73;--go-ink:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+--table:#0a3540;--deep:#06252d;--line:#2c6472;--card:#f0f3f3;--back:#d97562;
+--sheet:#12282f;--sheet-ink:#eef5f6;--rule:#2b4a53;--code:#0a1a1f;--go:#ffd94a;--go-ink:#14252b}}
+:root[data-theme=dark]{color-scheme:dark;
+--table:#0a3540;--deep:#06252d;--line:#2c6472;--card:#f0f3f3;--back:#d97562;
+--sheet:#12282f;--sheet-ink:#eef5f6;--rule:#2b4a53;--code:#0a1a1f;--go:#ffd94a;--go-ink:#14252b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:var(--table);color:var(--text);font:16px/1.45 Rubik,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#app{height:100%;max-width:760px;margin:auto;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:4px;min-height:56px}
+h1{font-size:22px;line-height:1.1;font-weight:700;margin:0;flex:1}
+h1 button{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}
+header>button{min-height:44px;padding:0 10px;border-radius:10px;font-weight:500}
+header>button:disabled{opacity:.45;cursor:default}
+#hud{display:flex;gap:16px}
+#hud div{flex:1;display:flex;align-items:center;gap:12px;padding-bottom:12px}
+#hud b{font-size:30px;line-height:1;min-width:1.3em;text-align:right;font-variant-numeric:tabular-nums}
+#hud i{flex:1;height:12px;border-radius:6px;background:var(--deep);overflow:hidden}
+#hud i i{display:block;height:100%;background:var(--back);transition:width .25s}
+#table{position:relative;flex:1;touch-action:none;user-select:none;-webkit-user-select:none}
+.slot,.card{position:absolute;left:0;top:0;width:var(--w);height:var(--h);border-radius:calc(var(--w)*.1)}
+.slot{border:2px solid var(--line);color:var(--soft);display:grid;place-items:center;font-size:clamp(13px,calc(var(--w)*.18),16px);font-weight:500;cursor:default}
+.slot.go{border-color:var(--accent)}
+.slot svg{width:45%}
+.count{position:absolute;font-size:13px;font-weight:500;color:var(--soft);width:var(--w);display:flex;justify-content:center;white-space:nowrap}
+.card{background:var(--card);color:var(--ink);box-shadow:0 1px 0 1px #0b2f3a55;transition:transform .2s ease-out;text-align:left}
+.card.red{color:var(--red)}
+.card.down{background:var(--back);border:calc(var(--w)*.06) solid var(--card)}
+.card.down>*{display:none}
+.card.drag{transition:none}
+.card.on{box-shadow:0 0 0 3px var(--accent)}
+.card.no{animation:no .3s}
+@keyframes no{25%{margin-left:-5px}75%{margin-left:5px}}
+.card span{position:absolute;left:8%;top:4%;display:flex;align-items:center;gap:calc(var(--w)*.05);font-size:calc(var(--w)*.34);line-height:1;font-weight:700;letter-spacing:-.04em}
+.card span svg{width:calc(var(--w)*.25)}
+.card>svg{position:absolute;right:9%;bottom:8%;width:52%}
+.small .card span{font-size:max(calc(var(--w)*.44),16px);left:6%;right:6%;justify-content:space-between}
+.small .card span svg{width:calc(var(--w)*.32)}
+svg{display:block;fill:currentColor}
+#bar{height:140px;flex:none;padding:10px 0 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;align-content:center}
+#bar.slim{height:64px}
+#bar p{margin:0;align-self:center;flex:1 1 100%;text-align:center;color:var(--soft)}
+#bar button{flex:1 1 140px;min-height:50px;padding:8px 14px;border-radius:14px;background:var(--accent);color:var(--ink);font-weight:700;line-height:1.2}
+#bar button small{display:block;font-size:14px;font-weight:400;margin-top:3px}
+#bar button[aria-disabled=true]{background:var(--deep);color:var(--soft);cursor:default}
+#bar button.quiet{background:var(--deep);color:var(--text)}
+dialog{border:0;border-radius:18px;padding:22px;width:min(520px,calc(100% - 32px));max-height:86%;overflow:auto;background:var(--sheet);color:var(--sheet-ink)}
+dialog::backdrop{background:#04181ecc}
+dialog h2{margin:0 0 12px;font-size:26px;line-height:1.1}
+dialog p{margin:0 0 10px}
+dialog ul{margin:0 0 14px;padding-left:20px}dialog li{margin-bottom:6px}
+.game{display:block;width:100%;text-align:left;padding:14px 0;border-top:1px solid var(--rule)}
+.game b{display:block;font-size:18px}
+.done{display:block;width:100%;min-height:50px;border-radius:12px;background:var(--go);color:var(--go-ink);font-weight:700;margin-top:14px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:500;cursor:pointer}
+pre{overflow:auto;max-height:300px;margin:0;padding:12px;border-radius:10px;background:var(--code);font-size:13px;line-height:1.45}
+.score{font-size:52px;font-weight:700;line-height:1;margin:0 0 8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="hearts" viewBox="0 0 32 32"><path d="M16 29C7 22 2 17 2 10.500A7.500 7.500 0 0 1 16 7a7.500 7.500 0 0 1 14 3.500C30 17 25 22 16 29Z"/></symbol>
+<symbol id="diamonds" viewBox="0 0 32 32"><path d="M16 1.500Q20.500 9.500 27.500 16 20.500 22.500 16 30.500 11.500 22.500 4.500 16 11.500 9.500 16 1.500Z"/></symbol>
+<symbol id="spades" viewBox="0 0 32 32"><path d="M16 2C23 9 30 13 30 19.500a6.700 6.700 0 0 1-12 4Q18.500 28 21.500 30h-11q3-2 3.500-6.500a6.700 6.700 0 0 1-12-4C2 13 9 9 16 2Z"/></symbol>
+<symbol id="clubs" viewBox="0 0 32 32"><path d="M16 2a7 7 0 0 1 6 10.600 7 7 0 1 1-4.300 11Q18.500 28 21.500 30h-11q3-2 3.800-6.400a7 7 0 1 1-4.300-11A7 7 0 0 1 16 2Z"/></symbol>
+<symbol id="again" viewBox="0 0 32 32"><path d="M16 5a11 11 0 1 0 11 11h-4a7 7 0 1 1-7-7v5l9-7-9-7Z"/></symbol>
+</svg>
+<div id="app">
+  <header>
+    <h1><button id="games" aria-haspopup="dialog"><span id="name">Solo card table</span><svg width="14" viewBox="0 0 14 9" aria-hidden="true"><path d="M1 1l6 7 6-7z"/></svg></button></h1>
+    <button id="undo">Undo</button>
+    <button id="rules">Rules</button>
+    <button id="fresh">New</button>
+  </header>
+  <div id="hud"></div>
+  <main id="table"></main>
+  <div id="bar" aria-live="polite"><p>Loading the games</p></div>
+</div>
+<dialog id="box"></dialog>
+<script src="engine.js"></script>
+<script>
+{
+  const IDS = ['scoundrel', 'klondike', 'freecell', 'spider'];
+  const KEY = 'solo-card-table';
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const icon = (id) => `<svg viewBox="0 0 32 32" aria-hidden="true"><use href="#${id}"/></svg>`;
+  const table = $('table'), bar = $('bar'), box = $('box');
+
+  const games = {};
+  let id = IDS[0], game, state, history = [], saved = {};
+  let selected = null, message = '', pos = {}, slots = {}, cardEls = new Map(), timer;
+
+  // ---------- Saving ----------
+  const snapshot = () => ({ id, saved: { ...saved, [id]: state }, history: history.slice(-30) });
+  const save = () => { saved[id] = state; try { localStorage.setItem(KEY, JSON.stringify(snapshot())); } catch {} };
+
+  // ---------- Playing ----------
+  const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+
+  function open(next, fresh) {
+    if (state && id !== next) saved[id] = state;
+    id = next;
+    game = games[id];
+    state = (!fresh && saved[id]) || game.start(newSeed());
+    history = []; selected = null; message = '';
+    $('name').textContent = game.def.name;
+    $('undo').hidden = game.def.undo === false;
+    bar.classList.toggle('slim', !game.def.moves.some((m) => m.label || m.button));
+    build();
+    draw();
+    save();
+  }
+
+  function act(o) {
+    if (o.reason !== null) return say(o.reason);
+    history.push(state);
+    if (history.length > 300) history.shift();
+    state = game.play(state, o);
+    selected = null; message = '';
+    draw();
+    save();
+    if (state.status !== 'playing') setTimeout(showEnd, 500);
+    else if (!game.legal(state).length) say('No moves left. Undo, or start a new game.');
+  }
+
+  function say(text) {
+    message = text;
+    drawBar();
+    clearTimeout(timer);
+    timer = setTimeout(() => { message = ''; drawBar(); }, 3500);
+  }
+
+  // Tapping a card: games whose moves have names show a choice, others make the first legal move.
+  function tapCard(pile, cardId) {
+    const cards = state.piles[pile];
+    const n = cards.length - cards.findIndex((c) => c.id === cardId);
+    const dragOnly = new Set(game.def.moves.filter((m) => m.dragOnly).map((m) => m.id));
+    const all = game.options(state).filter((o) => o.from === pile && o.n === n && !dragOnly.has(o.move));
+    if (!all.length) return tapPile(pile);
+    if (all.some((o) => o.label)) { selected = selected === cardId ? null : cardId; message = ''; draw(); return; }
+    const o = all.find((x) => x.reason === null);
+    if (o) return act(o);
+    shake(cardId);
+    say('That card has nowhere to go');
+  }
+  function tapPile(pile) {
+    const o = game.options(state).find((x) => x.tap && game.groups[x.tap].includes(pile));
+    if (o) act(o);
+    else if (selected !== null) { selected = null; draw(); }
+  }
+  function shake(cardId) {
+    const el = cardEls.get(cardId);
+    el.classList.remove('no'); void el.offsetWidth; el.classList.add('no');
+  }
+
+  // ---------- Drawing ----------
+  function build() {
+    table.innerHTML = '';
+    cardEls = new Map(); slots = {};
+    for (const row of game.def.table) for (const g of row) if (g) for (const p of game.groups[g]) {
+      const d = game.pileDef[p], el = document.createElement('button');
+      el.className = 'slot'; el.dataset.pile = p;
+      el.innerHTML = d.label ? esc(d.label) : game.def.moves.some((m) => m.tap === g) ? icon('again') : '';
+      el.setAttribute('aria-label', (d.label && d.label.length > 1 ? d.label : g) + ' pile');
+      table.append(el);
+      const count = document.createElement('div');
+      count.className = 'count';
+      if (d.showCount) table.append(count);
+      slots[p] = { el, count, d };
+    }
+    for (const c of Object.values(state.piles).flat()) {
+      const el = document.createElement('button');
+      const rank = CardEngine.RANKS[c.n - 1];
+      el.dataset.card = c.id;
+      el.innerHTML = `<span>${rank}${icon(c.s)}</span>${icon(c.s)}`;
+      el.dataset.name = `${rank} of ${c.s}`;
+      el.className = 'card' + (c.s === 'hearts' || c.s === 'diamonds' ? ' red' : '');
+      table.append(el);
+      cardEls.set(c.id, el);
+    }
+    $('hud').innerHTML = Object.entries(game.def.counters || {}).filter(([, c]) => c.label)
+      .map(([k, c]) => `<div data-k="${esc(k)}"><span>${esc(c.label)}</span><b></b>${c.max ? '<i><i></i></i>' : ''}</div>`).join('');
+  }
+
+  function layout() {
+    const W = table.clientWidth, H = table.clientHeight;
+    const rows = game.def.table.map((r) => r.flatMap((g) => (g ? game.groups[g] : [null])));
+    const cols = Math.max(...rows.map((r) => r.length));
+    const gap = cols > 7 ? 4 : cols > 4 ? 6 : 12;
+    const fansDown = rows.map((r) => r.some((p) => p && game.pileDef[p].fan === 'down'));
+    const label = rows.map((r) => (r.some((p) => p && game.pileDef[p].showCount) ? 22 : 0));
+    const fixed = label.reduce((a, b) => a + b, 0) + 14 * rows.length;
+    let w = Math.min(112, (W - gap * (cols - 1)) / cols);
+    const ratio = cols > 7 ? 1.5 : 1.4;
+    // Keep every row on screen; a row that fans down needs room for about 2.4 cards.
+    const tall = rows.reduce((n, _, k) => n + (fansDown[k] ? 2.4 : 1), 0);
+    w = Math.min(w, (H - fixed) / tall / ratio);
+    const h = w * ratio, left = (W - (w * cols + gap * (cols - 1))) / 2;
+    table.style.setProperty('--w', w + 'px');
+    table.style.setProperty('--h', h + 'px');
+    table.classList.toggle('small', w < 52);
+    pos = {};
+    // Games without tall columns spread out to fill the screen.
+    const spare = tall > rows.length ? 0 : Math.max(0, H - fixed - rows.length * h);
+    const extra = Math.min(44, spare / (rows.length + 1));
+    let y = 2 + (spare - extra * (rows.length - 1)) / 2;
+    rows.forEach((r, k) => {
+      const last = k === rows.length - 1;
+      r.forEach((p, c) => { if (p) pos[p] = { x: left + c * (w + gap), y, w, h, room: last ? H - y : h, wide: W - left - c * (w + gap) - left }; });
+      y += h + label[k] + 14 + extra;
+    });
+  }
+
+  // Where each card of a pile goes. Long piles squeeze together to stay on screen.
+  function place(p) {
+    const cards = state.piles[p], { x, y, w, h, room, wide } = pos[p], fan = game.pileDef[p].fan;
+    if (!fan) return cards.map(() => [x, y]);
+    const steps = cards.slice(0, -1).map((c) => (fan === 'right' ? w * 0.46 : c.up ? Math.max(w * 0.5, 27) : Math.max(w * 0.2, 10)));
+    const total = steps.reduce((a, b) => a + b, 0), free = (fan === 'right' ? wide - w : room - h);
+    const k = total > free ? free / total : 1;
+    let d = 0;
+    return cards.map((_, n) => { const at = fan === 'right' ? [x + d, y] : [x, y + d]; d += (steps[n] || 0) * k; return at; });
+  }
+
+  function draw() {
+    layout();
+    const taps = game.options(state).filter((o) => o.tap && o.reason === null).flatMap((o) => game.groups[o.tap]);
+    for (const [p, s] of Object.entries(slots)) {
+      const { x, y, w, h } = pos[p];
+      s.el.style.transform = `translate(${x}px,${y}px)`;
+      s.el.style.zIndex = 0;
+      s.el.tabIndex = taps.includes(p) && !state.piles[p].length ? 0 : -1;
+      s.count.style.transform = `translate(${x}px,${y + h + 3}px)`;
+      s.count.textContent = state.piles[p].length || (w < 44 && s.d.label) || '';
+      if (s.d.label && s.d.showCount) s.el.textContent = w < 44 ? '' : s.d.label;
+    }
+    for (const [p, cards] of Object.entries(state.piles)) {
+      const at = pos[p] ? place(p) : [];
+      cards.forEach((c, n) => {
+        const el = cardEls.get(c.id);
+        el.hidden = !pos[p];
+        if (!pos[p]) return;
+        el.dataset.pile = p;
+        el.classList.toggle('down', !c.up);
+        el.classList.toggle('on', selected === c.id);
+        el.classList.remove('drag');
+        el.style.transform = `translate(${at[n][0]}px,${at[n][1]}px)`;
+        el.style.zIndex = n + 1;
+        el.setAttribute('aria-label', c.up ? el.dataset.name : 'Face-down card');
+        const top = n === cards.length - 1;
+        el.tabIndex = top || (c.up && game.pileDef[p].fan === 'down') ? 0 : -1;
+      });
+    }
+    for (const el of $('hud').children) {
+      const v = Math.max(0, state.vars[el.dataset.k]), max = game.def.counters[el.dataset.k].max;
+      el.querySelector('b').textContent = v;
+      if (max) el.querySelector('i i').style.width = (v / max) * 100 + '%';
+    }
+    $('undo').disabled = !history.length;
+    drawBar();
+  }
+
+  let shown = [];
+  function drawBar() {
+    const all = game.options(state);
+    const text = (o) => `${esc(o.label)}${o.reason || o.note ? `<small>${esc(o.reason || o.note)}</small>` : ''}`;
+    if (state.status !== 'playing') {
+      shown = [];
+      bar.innerHTML = '<button data-again>Play again</button>';
+      return;
+    }
+    if (message) { shown = []; bar.innerHTML = `<p>${esc(message)}</p>`; return; }
+    shown = selected !== null ? all.filter((o) => o.card === selected) : all.filter((o) => !o.from && !o.tap);
+    bar.innerHTML = shown.map((o, n) => `<button data-n="${n}" class="${o.from ? '' : 'quiet'}" aria-disabled="${o.reason !== null}">${text(o)}</button>`).join('')
+      || '<p>Tap a card to move it, or drag it</p>';
+    if (shown.length && selected === null) bar.insertAdjacentHTML('afterbegin', '<p>Tap a card to face it</p>');
+  }
+
+  // ---------- Dialogs ----------
+  const close = '<button class="done" data-close>Back to the table</button>';
+  function show(html) { box.innerHTML = html; if (!box.open) box.showModal(); box.scrollTop = 0; }
+  // Installing: Android and desktop browsers offer a prompt, iPhones only have the Share menu.
+  let installPrompt = null;
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
+  addEventListener('appinstalled', () => { installPrompt = null; });
+  function installHelp() {
+    const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (installed || self !== top) return '';
+    if (installPrompt) return '<button class="game" data-install><b>Install on this device</b>Opens like an app and works offline.</button>';
+    if (/iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+      return '<p class="game"><b>Install on this device</b>Tap Share, then Add to Home Screen. It then works offline.</p>';
+    }
+    return '';
+  }
+  function showGames() {
+    show('<h2>Choose a game</h2>' + IDS.map((g) => `<button class="game" data-game="${g}"><b>${esc(games[g].def.name)}</b>${esc(games[g].def.summary)}</button>`).join('') + installHelp() + close);
+  }
+  function showRules() {
+    const d = game.def;
+    show(`<h2>${esc(d.name)}</h2><ul>${d.howto.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>${d.credit ? `<p>${esc(d.credit)}</p>` : ''}
+      <details><summary>See the game file that runs this</summary><pre>${esc(JSON.stringify(d, null, 1))}</pre></details>${close}`);
+  }
+  function showEnd() {
+    if (state.status === 'playing') return;
+    show(`<h2>${esc(game.def[state.status].text)}</h2>${state.score === null ? '' : `<p>Your score</p><p class="score">${state.score}</p>`}
+      <button class="done" data-again>Play again</button>`);
+  }
+
+  // ---------- Input ----------
+  let press = null;
+  table.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.card,.slot');
+    if (!el || e.button || press) return;
+    press = { el, x: e.clientX, y: e.clientY, pointer: e.pointerId, moving: false };
+    if (el.dataset.card) {
+      const cards = state.piles[el.dataset.pile], k = cards.findIndex((c) => c.id === +el.dataset.card);
+      press.n = cards.length - k;
+      press.opts = game.options(state).filter((o) => o.from === el.dataset.pile && o.n === press.n);
+      press.stack = cards.slice(k).map((c) => ({ el: cardEls.get(c.id), t: cardEls.get(c.id).style.transform, z: cardEls.get(c.id).style.zIndex }));
+    }
+    table.setPointerCapture(e.pointerId);
+  });
+  table.addEventListener('pointermove', (e) => {
+    if (!press || e.pointerId !== press.pointer || !press.opts || !press.opts.length) return;
+    const dx = e.clientX - press.x, dy = e.clientY - press.y;
+    if (!press.moving && Math.hypot(dx, dy) < 8) return;
+    if (!press.moving) {
+      press.moving = true;
+      for (const o of press.opts) if (o.reason === null) slots[o.to].el.classList.add('go');
+    }
+    press.stack.forEach((c, n) => {
+      c.el.classList.add('drag');
+      c.el.style.transform = `translate(${dx}px,${dy}px) ${c.t}`;
+      c.el.style.zIndex = 1000 + n;
+    });
+  });
+  function release(e, cancelled) {
+    if (!press || e.pointerId !== press.pointer) return;
+    const p = press;
+    press = null;
+    for (const s of Object.values(slots)) s.el.classList.remove('go');
+    if (cancelled) return draw();
+    if (!p.moving) return p.el.dataset.card ? tapCard(p.el.dataset.pile, +p.el.dataset.card) : tapPile(p.el.dataset.pile);
+    // Drop on whichever pile the dragged card overlaps most.
+    const r = p.stack[0].el.getBoundingClientRect(), t = table.getBoundingClientRect();
+    const hits = Object.keys(slots).filter((id) => id !== p.el.dataset.pile).map((id) => {
+      const at = place(id), q = pos[id], end = at[at.length - 1] || [q.x, q.y];
+      const wx = Math.min(r.right, t.left + end[0] + q.w) - Math.max(r.left, t.left + q.x);
+      const wy = Math.min(r.bottom, t.top + end[1] + q.h) - Math.max(r.top, t.top + q.y);
+      const area = wx > 0 && wy > 0 ? wx * wy : 0;
+      const o = p.opts.filter((x) => x.to === id).sort((a, b) => (a.reason !== null) - (b.reason !== null))[0];
+      return { area, o, ok: !!o && o.reason === null };
+    }).filter((h) => h.area > 0 && h.o).sort((a, b) => b.ok - a.ok || b.area - a.area);
+    if (hits.length && hits[0].ok) return act(hits[0].o);
+    draw();
+    if (hits.length) say(hits[0].o.reason);
+  }
+  table.addEventListener('pointerup', (e) => release(e));
+  table.addEventListener('pointercancel', (e) => release(e, true));
+  table.addEventListener('keydown', (e) => {
+    const el = e.target.closest('.card,.slot');
+    if (!el || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    if (el.dataset.card) tapCard(el.dataset.pile, +el.dataset.card); else tapPile(el.dataset.pile);
+  });
+
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.again !== undefined) return open(id, true);
+    const o = shown[+b.dataset.n];
+    if (o.reason === null) act(o);
+  });
+  box.addEventListener('click', (e) => {
+    if (e.target === box) return box.close();
+    const b = e.target.closest('button');
+    if (!b) return;
+    box.close();
+    if (b.dataset.game) open(b.dataset.game);
+    if (b.dataset.install !== undefined && installPrompt) { installPrompt.prompt(); installPrompt = null; }
+    if (b.dataset.again !== undefined) open(id, true);
+  });
+  $('games').onclick = showGames;
+  $('rules').onclick = showRules;
+  $('fresh').onclick = () => {
+    if (!state.turns || state.status !== 'playing') return open(id, true);
+    show(`<h2>Start a new ${esc(game.def.name)} game?</h2><p>The one on the table will be lost.</p><button class="done" data-again>New game</button><button class="game" data-close style="border:0;text-align:center"><b>Keep playing</b></button>`);
+  };
+  $('undo').onclick = () => { if (history.length) { state = history.pop(); selected = null; message = ''; draw(); save(); } };
+
+  // ---------- Start ----------
+  async function boot(data) {
+    try {
+      const defs = await Promise.all(IDS.map((g) => fetch(`games/${g}.json`).then((r) => { if (!r.ok) throw new Error(g); return r.json(); })));
+      defs.forEach((d) => { games[d.id] = CardEngine.createGame(d); });
+    } catch (err) {
+      bar.innerHTML = '<p>The game files did not load. Reload the page to try again.</p>';
+      throw err;
+    }
+    let old = data && data.saved ? data : null;
+    if (!old) try { old = JSON.parse(localStorage.getItem(KEY)); } catch {}
+    if (old && old.saved) saved = old.saved;
+    const steps = old && games[old.id] && old.history;
+    open(old && games[old.id] ? old.id : IDS[0]);
+    if (Array.isArray(steps) && steps.length) { history = steps; draw(); save(); }
+    new ResizeObserver(() => { if (!press) draw(); }).observe(table);
+  }
+  window.claude?.hot?.snapshot(() => (state ? snapshot() : {}));
+  if ('serviceWorker' in navigator && self === top) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

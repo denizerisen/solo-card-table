@@ -1,0 +1,39 @@
+{
+  "id": "freecell",
+  "name": "FreeCell",
+  "summary": "Every card is visible from the start. Four spare cells help you untangle them.",
+  "howto": [
+    "Move all cards to the four foundations, each suit from ace to king.",
+    "Build columns downwards in alternating colours. Any card can go in an empty column.",
+    "Each of the four free cells holds one card.",
+    "You can move a run of cards together if you have enough empty cells and columns to do it one by one."
+  ],
+  "deck": { "copies": 1 },
+  "sequences": { "alternating": "next.color != card.color and next.number == card.number - 1" },
+  "piles": [
+    { "id": "stock", "hidden": true },
+    { "id": "cell", "count": 4 },
+    { "id": "foundation", "count": 4, "label": "A" },
+    { "id": "tableau", "count": 8, "fan": "down" }
+  ],
+  "table": [["cell", "foundation"], ["tableau"]],
+  "start": "stock",
+  "setup": [{ "deal": "stock", "to": "tableau", "each": [7, 7, 7, 7, 6, 6, 6, 6], "face": "up" }],
+  "moves": [
+    {
+      "id": "to-foundation", "from": ["cell", "tableau"], "to": "foundation",
+      "needs": [["to.empty ? card.rank == 'A' : card.suit == to.top.suit and card.number == to.top.number + 1", "Foundations go up in one suit, starting with the ace"]]
+    },
+    {
+      "id": "build", "from": ["cell", "tableau"], "to": "tableau", "take": "alternating",
+      "when": "not (to.empty and cards == from.count and from.count > 1)",
+      "needs": [
+        ["to.empty or (card.color != to.top.color and card.number == to.top.number - 1)", "Columns go down in alternating colours"],
+        ["cards <= (empties(cell) + 1) * pow(2, empties(tableau) - (to.empty ? 1 : 0))", "Not enough free space to move {cards} cards"]
+      ]
+    },
+    { "id": "to-cell", "from": "tableau", "to": "cell", "needs": [["to.empty", "That cell is taken"]] }
+  ],
+  "win": { "when": "count(foundation) == 52", "text": "All four suits are home" },
+  "progress": "count(foundation) * 5 + empties(cell) + empties(tableau) * 2"
+}

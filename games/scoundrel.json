@@ -1,0 +1,124 @@
+{
+  "id": "scoundrel",
+  "name": "Scoundrel",
+  "summary": "Survive a dungeon made from one deck. Black cards are monsters, diamonds are weapons, hearts are potions.",
+  "credit": "Designed by Zach Gage and Kurt Bieg",
+  "howto": [
+    "You start with 20 health. Each room has four cards. Face three of them in any order; the fourth stays for the next room.",
+    "Clubs and spades are monsters. They hit for their value: jack 11, queen 12, king 13, ace 14.",
+    "Diamonds are weapons. A weapon takes its value off the monster's hit. After a kill, it only works on monsters lower than the last one it beat.",
+    "Hearts are potions. Only the first potion in each room heals you, and never above 20.",
+    "You can avoid a room before facing any card in it, but never two rooms in a row.",
+    "Clear the whole dungeon to win. Your score is the health you have left."
+  ],
+  "undo": false,
+
+  "deck": { "copies": 1, "remove": "card.color == 'red' and (card.number == 1 or card.number > 10)" },
+  "values": { "J": 11, "Q": 12, "K": 13, "A": 14 },
+  "kinds": {
+    "monster": "card.color == 'black'",
+    "blade": "card.suit == 'diamonds'",
+    "potion": "card.suit == 'hearts'"
+  },
+  "counters": {
+    "health": { "label": "Health", "start": 20, "max": 20 },
+    "faced": { "start": 0 },
+    "healed": { "start": 0 },
+    "avoided": { "start": 0 },
+    "lastPotion": { "start": 0 }
+  },
+
+  "piles": [
+    { "id": "dungeon", "label": "Dungeon", "showCount": true },
+    { "id": "discard", "label": "Discard" },
+    { "id": "room", "count": 4 },
+    { "id": "weapon", "label": "Weapon", "fan": "right" }
+  ],
+  "table": [["dungeon", null, null, "discard"], ["room"], ["weapon"]],
+  "start": "dungeon",
+  "setup": [],
+
+  "auto": [
+    {
+      "when": "count(room) <= 1 and not dungeon.empty",
+      "then": [
+        { "deal": "dungeon", "to": "room", "only": "empty", "face": "up" },
+        { "set": "faced", "to": "0" },
+        { "set": "healed", "to": "0" }
+      ]
+    }
+  ],
+
+  "moves": [
+    {
+      "id": "fight-with-weapon", "label": "Use weapon", "from": "room", "to": "weapon",
+      "when": "card is monster and not weapon.empty",
+      "needs": [["weapon.count == 1 or card.value < weapon.top.value", "This weapon now only beats monsters below {weapon.top.value}"]],
+      "note": "Lose {max(0, card.value - weapon.bottom.value)} health",
+      "then": [
+        { "set": "health", "to": "health - max(0, card.value - weapon.bottom.value)" },
+        { "set": "faced", "to": "faced + 1" },
+        { "set": "avoided", "to": "0" },
+        { "set": "lastPotion", "to": "0" }
+      ]
+    },
+    {
+      "id": "fight-barehanded", "label": "Fight barehanded", "from": "room", "to": "discard",
+      "when": "card is monster",
+      "note": "Lose {card.value} health",
+      "then": [
+        { "set": "health", "to": "health - card.value" },
+        { "set": "faced", "to": "faced + 1" },
+        { "set": "avoided", "to": "0" },
+        { "set": "lastPotion", "to": "0" }
+      ]
+    },
+    {
+      "id": "take-weapon", "label": "Take weapon", "from": "room", "to": "weapon",
+      "when": "card is blade",
+      "note": "Strength {card.value}{weapon.empty ? '' : ', replaces the one you have'}",
+      "before": [{ "move": "weapon", "to": "discard" }],
+      "then": [
+        { "set": "faced", "to": "faced + 1" },
+        { "set": "avoided", "to": "0" },
+        { "set": "lastPotion", "to": "0" }
+      ]
+    },
+    {
+      "id": "drink", "label": "Drink potion", "from": "room", "to": "discard",
+      "when": "card is potion",
+      "note": "{healed == 0 ? 'Heal ' + min(card.value, 20 - health) : 'No effect, you already healed in this room'}",
+      "then": [
+        { "when": "healed == 0", "then": [{ "set": "health", "to": "health + card.value" }] },
+        { "set": "healed", "to": "1" },
+        { "set": "faced", "to": "faced + 1" },
+        { "set": "avoided", "to": "0" },
+        { "set": "lastPotion", "to": "card.value" }
+      ]
+    },
+    {
+      "id": "avoid", "button": "Avoid this room",
+      "needs": [
+        ["faced == 0", "You already started this room"],
+        ["avoided == 0", "You avoided the last room, so face this one"],
+        ["count(room) == 4", "This is the last room"]
+      ],
+      "then": [
+        { "move": "room", "to": "dungeon", "place": "bottom", "face": "down" },
+        { "set": "avoided", "to": "1" }
+      ]
+    }
+  ],
+
+  "win": {
+    "when": "health > 0 and dungeon.empty and count(room) == 0",
+    "text": "You cleared the dungeon",
+    "score": "health == 20 ? health + lastPotion : health"
+  },
+  "lose": {
+    "when": "health <= 0",
+    "text": "The dungeon got you",
+    "score": "health - sum(dungeon, monster)"
+  },
+  "progress": "health * 2 - sum(dungeon, monster) - sum(room, monster)"
+}
